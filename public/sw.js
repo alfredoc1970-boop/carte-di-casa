@@ -1,6 +1,6 @@
 /* Carte di Casa: l'app si apre subito anche quando il server dorme o manca internet.
    I file dell'app stanno in cache; /api e /entra vanno sempre in rete. */
-const VERSION = 'cdc-v2';
+const VERSION = 'cdc-v3';
 const SHELL = ['/', '/index.html', '/style.css', '/app.js', '/regole.js', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png'];
 
 self.addEventListener('install', (event) => {

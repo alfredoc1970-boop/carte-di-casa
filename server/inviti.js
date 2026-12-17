@@ -11,6 +11,11 @@ import crypto from 'crypto';
 const COOKIE = 'cdc_invito';
 const MAX_AGE_DAYS = 400; // il massimo che i browser accettano
 const MIN_CODE = 8;
+/**
+ * Codici comparsi come esempio nel repository pubblico (guida, .env.example, render.yaml): chiunque li
+ * può leggere, quindi non valgono mai, neanche se qualcuno li ha copiati in INVITI.
+ */
+const EXAMPLE_CODES = new Set(['mela-verde-2731', 'sole-alto-9048', 'codice-lungo-1', 'codice-lungo-2', 'scrivi-qui-un-codice-tuo', 'inventane-uno-tuo-1', 'inventane-uno-tuo-2']);
 
 const sha = (s) => crypto.createHash('sha256').update(String(s)).digest('hex');
 
@@ -21,8 +26,8 @@ function secret() {
   return sha(`carte-di-casa|${process.env.ANTHROPIC_API_KEY || 'sviluppo'}`);
 }
 
-/** Elenco degli inviti validi: [{ name, code }]. I codici troppo corti vengono ignorati. */
-export function inviteList() {
+/** Tutti gli inviti scritti in INVITI (anche quelli d'esempio). */
+function allInvites() {
   return String(process.env.INVITI || '')
     .split(/[,;\n]+/)
     .map((pair) => {
@@ -33,6 +38,16 @@ export function inviteList() {
       return name && code.length >= MIN_CODE ? { name, code } : null;
     })
     .filter(Boolean);
+}
+
+/** Elenco degli inviti validi: [{ name, code }]. I codici troppo corti o d'esempio vengono ignorati. */
+export function inviteList() {
+  return allInvites().filter((inv) => !EXAMPLE_CODES.has(inv.code.toLowerCase()));
+}
+
+/** Quanti inviti sono stati scartati perché uguali a un esempio pubblico. */
+export function exampleInvitesIgnored() {
+  return allInvites().length - inviteList().length;
 }
 
 export function invitesConfigured() {

@@ -18,6 +18,6 @@ services:
       - key: ANTHROPIC_API_KEY
         sync: false        # la inserisci tu nel pannello di Render
       - key: INVITI
-        sync: false        # es. Alfredo:mela-verde-2731, Rosa:sole-alto-9048
+        sync: false        # es. Alfredo:inventane-uno-tuo-1, Rosa:inventane-uno-tuo-2 (gli esempi non funzionano)
       - key: SESSION_SECRET
         generateValue: true
