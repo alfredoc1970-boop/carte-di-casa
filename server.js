@@ -6,6 +6,7 @@ import {
   inviteByCode,
   inviteFromRequest,
   invitesConfigured,
+  exampleInvitesIgnored,
   setInviteCookie,
   clearInviteCookie,
 } from './server/inviti.js';
@@ -27,6 +28,7 @@ const app = express();
 const PORT = Number(process.env.PORT) || 3000;
 const MAX_FILE_BYTES = 6 * 1024 * 1024; // file originale: 6 MB
 const MAX_TEXT = 12000;
+const TUTTI_FINITI = 'Per oggi le letture disponibili sono finite per tutti. Domani si ricomincia.';
 
 app.disable('x-powered-by');
 app.set('trust proxy', 1); // Render sta davanti al server
@@ -64,6 +66,8 @@ app.get('/api/stato', (req, res) => {
     servizio: isClaudeConfigured() && invitesConfigured(),
     // solo i nomi delle impostazioni mancanti, mai i valori: aiuta a capire cosa sistemare su Render
     manca: [!isClaudeConfigured() && 'ANTHROPIC_API_KEY', !invitesConfigured() && 'INVITI'].filter(Boolean),
+    // inviti scartati perché uguali agli esempi pubblici della guida (solo quanti, mai i codici)
+    esempi: exampleInvitesIgnored(),
   });
 });
 
@@ -122,7 +126,7 @@ app.post('/api/leggi', async (req, res) => {
   if (!quota.ok) {
     return res
       .status(429)
-      .json({ error: `Per oggi hai usato tutte le ${quota.limit} letture. Domani si ricomincia.`, code: 'limite' });
+      .json({ error: quota.reason === 'totale' ? TUTTI_FINITI : `Per oggi hai usato tutte le ${quota.limit} letture. Domani si ricomincia.`, code: 'limite' });
   }
 
   try {
@@ -157,7 +161,7 @@ app.post('/api/lettera', async (req, res) => {
   if (!quota.ok) {
     return res
       .status(429)
-      .json({ error: `Per oggi hai usato tutte le ${quota.limit} richieste. Domani si ricomincia.`, code: 'limite' });
+      .json({ error: quota.reason === 'totale' ? TUTTI_FINITI : `Per oggi hai usato tutte le ${quota.limit} richieste. Domani si ricomincia.`, code: 'limite' });
   }
   try {
     const lettera = await writeLetter({ tipoLettera, contratto, dettagli, oggi });
@@ -196,4 +200,7 @@ app.listen(PORT, '0.0.0.0', () => {
   console.log(`Carte di Casa in ascolto sulla porta ${PORT}`);
   if (!isClaudeConfigured()) console.log('Attenzione: manca ANTHROPIC_API_KEY');
   if (!invitesConfigured()) console.log('Attenzione: nessun invito in INVITI');
+  if (exampleInvitesIgnored()) {
+    console.log(`Attenzione: ${exampleInvitesIgnored()} invito/i in INVITI usano un codice d'esempio pubblico e sono stati ignorati: cambiali.`);
+  }
 });
